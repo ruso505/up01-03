@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Строительная компания «Контур» — телефон</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 14px;
+    background: #f1f5f9;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .phone {
+    max-width: 390px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.15);
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+  }
+  .header {
+    background: #0f172a;
+    color: #ffffff;
+    padding: 14px 16px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .header .sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 3px;
+  }
+  .version-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #1e293b;
+    color: #93c5fd;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+  .body {
+    padding: 14px;
+  }
+  .field {
+    margin-bottom: 10px;
+  }
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    color: #334155;
+    margin-bottom: 3px;
+    font-weight: 600;
+  }
+  .field input {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+  }
+  .field input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+  .buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  button {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-calc {
+    background: #2563eb;
+    color: #ffffff;
+  }
+  .btn-clear {
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+  }
+  .result {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14.5px;
+    display: none;
+  }
+  .result.ok {
+    display: block;
+    background: #dcfce7;
+    color: #166534;
+    border-left: 4px solid #16a34a;
+  }
+  .result.err {
+    display: block;
+    background: #fee2e2;
+    color: #991b1b;
+    border-left: 4px solid #dc2626;
+  }
+  .history-title {
+    margin-top: 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .history-box {
+    margin-top: 6px;
+    min-height: 110px;
+    max-height: 220px;
+    overflow-y: auto;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    color: #0f172a;
+  }
+  .empty {
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="header">
+    <h1>Строительная компания «Контур»</h1>
+    <div class="sub">Расчёт строки сметы · Телефонная версия</div>
+    <div class="version-badge" id="versionText">v0.2.0_dev</div>
+  </div>
+
+  <div class="body">
+    <div class="field">
+      <label for="work">Работа</label>
+      <input id="work" type="text" placeholder="Например: Кладка">
+    </div>
+
+    <div class="field">
+      <label for="volume">Объём</label>
+      <input id="volume" type="text" placeholder="Например: 10">
+    </div>
+
+    <div class="field">
+      <label for="note">Пометка</label>
+      <input id="note" type="text" placeholder="обычно или высотные">
+    </div>
+
+    <div class="field">
+      <label for="employee">Сотрудник</label>
+      <input id="employee" type="text" placeholder="Можно оставить пустым">
+    </div>
+
+    <div class="buttons">
+      <button class="btn-calc" id="calcBtn">Рассчитать</button>
+      <button class="btn-clear" id="clearBtn">Очистить</button>
+    </div>
+
+    <div class="result" id="result"></div>
+
+    <div class="history-title">История запросов</div>
+    <div class="history-box empty" id="historyBox">История пуста</div>
+  </div>
+</div>
+
+<script>
+  const RATES = {
+    "Кладка": 2800,
+    "Монолит": 4500,
+    "Кровля": 1900,
+    "Фасад": 3200,
+    "Благоустройство": 900
+  };
+  const HIGH_FACTOR = 2;
+  const TITLE = "Строка сметы";
+  const REJECT = "Ввод не принят";
+  const VERSION = "v0.2.0_dev";
+
+  const history = [];
+
+  const workInput = document.getElementById("work");
+  const volumeInput = document.getElementById("volume");
+  const noteInput = document.getElementById("note");
+  const employeeInput = document.getElementById("employee");
+  const resultBox = document.getElementById("result");
+  const historyBox = document.getElementById("historyBox");
+  const versionText = document.getElementById("versionText");
+
+  versionText.textContent = VERSION;
+
+  function formatMoney(v) {
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.00$/, "");
+  }
+
+  function updateHistory() {
+    if (history.length === 0) {
+      historyBox.textContent = "История пуста";
+      historyBox.classList.add("empty");
+    } else {
+      historyBox.textContent = history.join("\n");
+      historyBox.classList.remove("empty");
+      historyBox.scrollTop = historyBox.scrollHeight;
+    }
+  }
+
+  function clearResult() {
+    resultBox.className = "result";
+    resultBox.textContent = "";
+  }
+
+  function calculate() {
+    const work = workInput.value.trim();
+    const volumeRaw = volumeInput.value.trim();
+    const note = noteInput.value.trim();
+    const employee = employeeInput.value.trim();
+
+    //1. работа в расценках
+    if (!(work in RATES)) {
+      resultBox.className = "result err";
+      resultBox.textContent = REJECT;
+      return;
+    }
+
+    //2. объём — положительное число
+    const normalized = volumeRaw.replace(/\s+/g, "").replace(",", ".");
+    const volume = Number(normalized);
+    if (!normalized || !Number.isFinite(volume) || volume <= 0) {
+      resultBox.className = "result err";
+      resultBox.textContent = REJECT;
+      return;
+    }
+
+    //3. пометка
+    if (note !== "обычно" && note !== "высотные") {
+      resultBox.className = "result err";
+      resultBox.textContent = REJECT;
+      return;
+    }
+
+    let rate = RATES[work];
+    if (note === "высотные") {
+      rate *= HIGH_FACTOR;
+    }
+
+    const sum = volume * rate;
+    const phrase = `${TITLE}: ${formatMoney(sum)}`;
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const time = `${hh}:${mm}`;
+
+    const line = `${time}, ${employee}, ${work}, ${volumeRaw}, ${note} — ${phrase}`;
+    history.push(line);
+    updateHistory();
+
+    resultBox.className = "result ok";
+    resultBox.textContent = phrase;
+  }
+
+  document.getElementById("calcBtn").addEventListener("click", calculate);
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    history.length = 0;
+    updateHistory();
+    clearResult();
+  });
+
+  updateHistory();
+</script>
+</body>
+</html>
