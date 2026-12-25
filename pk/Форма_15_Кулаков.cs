@@ -12,6 +12,7 @@ namespace Kontur
 {
     public class MainForm : Form
     {
+        private readonly PictureBox picLogo = new PictureBox();
         private static readonly string HistoryPath = Path.Combine(AppContext.BaseDirectory, "history.txt");
         private static readonly string JournalPath = Path.Combine(AppContext.BaseDirectory, "journal.txt");
 
@@ -56,10 +57,56 @@ namespace Kontur
             try { txtEmployee.Text = Environment.UserName ?? ""; } catch { txtEmployee.Text = ""; }
 
             //ШАПКА
-            var header = new Panel { Dock = DockStyle.Top, Height = 84, BackColor = HeaderBg };
-            header.Controls.Add(new Label { Text = "Строительная компания «Контур»", Font = new Font("Times New Roman", 16f, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(24, 16) });
-            header.Controls.Add(new Label { Text = "Расчёт строки сметы · История запросов · Журнал работы", Font = new Font("Times New Roman", 9.5f), ForeColor = Color.FromArgb(148, 163, 184), AutoSize = true, Location = new Point(26, 48) });
+            var header = new Panel { Dock = DockStyle.Top, Height = 110, BackColor = HeaderBg };
 
+            var lblTitle = new Label
+            {
+                Text = "Строительная компания «Контур»",
+                Font = new Font("Segoe UI", 16f, FontStyle.Bold),
+                ForeColor = Color.White,
+                AutoSize = true,
+                Location = new Point(84, 14)
+            };
+
+            var lblSubtitle = new Label
+            {
+                Text = "Расчёт строки сметы · История запросов · Журнал работы",
+                Font = new Font("Segoe UI", 9.5f),
+                ForeColor = Color.FromArgb(148, 163, 184),
+                AutoSize = true,
+                Location = new Point(86, 46)
+            };
+            var lblDesc = new Label
+            {
+                Text = "Сметчику нужно посчитать одну работу на объекте: название, объём и обычные это работы или высотные",
+                Font = new Font("Segoe UI", 8.5f),
+                ForeColor = Color.FromArgb(148, 163, 184),
+                AutoSize = true,
+                Location = new Point(86, 64)
+            };
+
+            var picLogo = new PictureBox
+            {
+                Size = new Size(48, 48),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Location = new Point(24, 20)
+            };
+
+            string iconPath = Path.Combine(AppContext.BaseDirectory, "icon.png");
+            if (!File.Exists(iconPath))
+            iconPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "icon.png");
+
+            if (File.Exists(iconPath))
+            {
+                picLogo.Image = Image.FromFile(iconPath);
+                try { Icon = new Icon(iconPath); } catch { }
+            }
+
+            header.Controls.Add(picLogo);
+            header.Controls.Add(lblTitle);
+            header.Controls.Add(lblSubtitle);
+            header.Controls.Add(lblDesc);
+            
             //НИЗ
             var footer = new Panel { Dock = DockStyle.Bottom, Height = 28, BackColor = Color.FromArgb(226, 232, 240) };
             footer.Controls.Add(new Label { Text = "Файлы history.txt и journal.txt создаются автоматически рядом с программой", Font = new Font("Times New Roman", 8.5f), ForeColor = Color.FromArgb(71, 85, 105), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
